@@ -1,0 +1,870 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GLB Studio Editor</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div id="app">
+      <!-- WebGL Viewport & 2D Lasso Overlay Canvas -->
+      <div id="viewport" class="viewport"></div>
+      <canvas id="lasso-canvas" class="lasso-canvas"></canvas>
+
+      <!-- Top Studio Toolbar -->
+      <header class="topbar">
+        <!-- Brand & File Status -->
+        <div class="toolbar-group brand-group">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2L2 7l10 5 10-5-10-5z" />
+              <path d="M2 17l10 5 10-5" />
+              <path d="M2 12l10 5 10-5" />
+            </svg>
+          </div>
+          <div class="brand-text">
+            <h1>GLB Editor</h1>
+            <span id="file-badge" class="file-badge hidden"></span>
+          </div>
+        </div>
+
+        <!-- Center Transform, Region Select, Paint & Sculpt Tools -->
+        <div class="toolbar-group tools-group">
+          <button id="btn-undo" class="btn btn-icon" title="Undo (Ctrl+Z)" disabled>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 7v6h6" />
+              <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13" />
+            </svg>
+          </button>
+          <button id="btn-redo" class="btn btn-icon" title="Redo (Ctrl+Y)" disabled>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 7v6h-6" />
+              <path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7" />
+            </svg>
+          </button>
+
+          <span class="divider"></span>
+
+          <button class="btn btn-tool active" data-tool="select" title="Select Object (Q)">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z" />
+            </svg>
+            <span>Select</span>
+          </button>
+          <button class="btn btn-tool" data-tool="translate" title="Move Object (G)">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="5 9 2 12 5 15" />
+              <polyline points="9 5 12 2 15 5" />
+              <polyline points="15 19 12 22 9 19" />
+              <polyline points="19 9 22 12 19 15" />
+              <line x1="2" y1="12" x2="22" y2="12" />
+              <line x1="12" y1="2" x2="12" y2="22" />
+            </svg>
+            <span>Move</span>
+          </button>
+          <button class="btn btn-tool" data-tool="rotate" title="Rotate Object (E)">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21.5 2v6h-6" />
+              <path d="M21.34 15.57a10 10 0 1 1-.57-8.38" />
+            </svg>
+            <span>Rotate</span>
+          </button>
+          <button class="btn btn-tool" data-tool="scale" title="Scale Object (S)">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <polyline points="15 3 21 3 21 9" />
+              <polyline points="9 21 3 21 3 15" />
+              <line x1="21" y1="3" x2="14" y2="10" />
+              <line x1="3" y1="21" x2="10" y2="14" />
+            </svg>
+            <span>Scale</span>
+          </button>
+
+          <span class="divider"></span>
+
+          <!-- Region Selection, Paint & Smooth Brush Tools -->
+          <button class="btn btn-tool" data-tool="brush-select" title="Brush Select Region (B) — Hold Alt to erase, [ / ] size">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="9" stroke-dasharray="4 3" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+            <span>Brush Sel</span>
+          </button>
+          <button class="btn btn-tool" data-tool="lasso-select" title="2D Lasso Select Region (L) — Hold Shift to add, Alt to subtract">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M7 22a5 5 0 0 1-2-4" />
+              <path d="M3.3 14A6.8 6.8 0 0 1 2 10c0-4.4 4.5-8 10-8s10 3.6 10 8-4.5 8-10 8a12 12 0 0 1-5-1" />
+              <circle cx="7" cy="18" r="2" />
+            </svg>
+            <span>Lasso</span>
+          </button>
+          <button class="btn btn-tool" data-tool="wand-select" title="Magic Wand Flood Region Select (M)">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M15 4V2" /><path d="M15 16v-2" /><path d="M8 9h2" /><path d="M20 9h2" />
+              <path d="M3 21l9-9" /><path d="M12.2 6.2L11 5" />
+            </svg>
+            <span>Wand</span>
+          </button>
+          <button class="btn btn-tool" data-tool="paint-brush" title="Direct 3D Color Paint Brush (P)">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18.37 2.63L14 7l-1.59-1.59a2 2 0 0 0-2.82 0L8 7l9 9 1.59-1.59a2 2 0 0 0 0-2.82L17 10l4.37-4.37a2.12 2.12 0 1 0-3-3z" />
+              <path d="M9 8c-2 3-4 3.5-7 4l8 10c2-1 6-5 6-7" />
+            </svg>
+            <span>Paint</span>
+          </button>
+          <button class="btn btn-tool" data-tool="smooth-brush" title="Interactive 3D Smooth Sculpt Brush (V)">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M2 16c3-6 7-8 10-8s7 2 10 8" />
+              <path d="M4 20h16" />
+            </svg>
+            <span>Smooth</span>
+          </button>
+        </div>
+
+        <!-- File Open / Merge / Save .glb Actions -->
+        <div class="toolbar-group actions-group">
+          <input
+            id="file-input"
+            type="file"
+            multiple
+            accept=".glb,.gltf,.obj,.mtl,.ply,.fbx,.stl,.dae,.3ds,.bin,.png,.jpg,.jpeg,.webp,.tga,.bmp"
+            hidden
+          />
+          <input
+            id="merge-input"
+            type="file"
+            multiple
+            accept=".glb,.gltf,.obj,.mtl,.ply,.fbx,.stl,.dae,.3ds,.bin,.png,.jpg,.jpeg,.webp,.tga,.bmp"
+            hidden
+          />
+          <input
+            id="texture-file-input"
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/bmp,.png,.jpg,.jpeg,.webp,.bmp"
+            hidden
+          />
+
+          <button id="btn-open" class="btn btn-secondary" title="Open 3D Asset (O)">
+            Open
+          </button>
+          <button id="btn-merge" class="btn btn-secondary" title="Merge another 3D file into current scene">
+            + Import
+          </button>
+          <button id="btn-demo" class="btn btn-secondary" title="Load multi-material PBR demo asset">
+            Demo
+          </button>
+
+          <div class="export-dropdown-wrap">
+            <button id="btn-save-glb" class="btn btn-success" title="Quick Save as .glb (Ctrl+S)">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z" />
+                <polyline points="17 21 17 13 7 13 7 21" />
+                <polyline points="7 3 7 8 15 8" />
+              </svg>
+              Save .glb
+            </button>
+            <button id="btn-export-options" class="btn btn-success btn-caret" title="Export Options & Save As...">
+              ▾
+            </button>
+
+            <!-- Export Popover -->
+            <div id="export-popover" class="export-popover hidden">
+              <h4>Export 3D Asset</h4>
+              <div class="field-group">
+                <label for="export-filename">File Name</label>
+                <input id="export-filename" type="text" class="text-input" value="edited_asset.glb" />
+              </div>
+              <div class="field-row">
+                <label for="export-format">Format</label>
+                <select id="export-format" class="select">
+                  <option value="glb" selected>Binary glTF (.glb)</option>
+                  <option value="gltf">JSON glTF (.gltf)</option>
+                </select>
+              </div>
+              <div class="field-row">
+                <label for="export-tex-size">Max Texture</label>
+                <select id="export-tex-size" class="select">
+                  <option value="Infinity" selected>Original Size</option>
+                  <option value="4096">4096 px (4K)</option>
+                  <option value="2048">2048 px (2K)</option>
+                  <option value="1024">1024 px (1K)</option>
+                  <option value="512">512 px</option>
+                </select>
+              </div>
+              <label class="toggle compact-toggle">
+                <input id="export-only-visible" type="checkbox" checked />
+                <span>Export visible objects only</span>
+              </label>
+              <div class="popover-actions">
+                <button id="btn-export-download" class="btn btn-primary btn-sm">Download</button>
+                <button id="btn-export-save-as" class="btn btn-success btn-sm">Save As...</button>
+              </div>
+            </div>
+          </div>
+
+          <button id="btn-screenshot" class="btn btn-icon" title="Save Viewport PNG">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+              <circle cx="12" cy="13" r="4" />
+            </svg>
+          </button>
+          <button id="btn-toggle-panels" class="btn btn-icon" title="Toggle Side Panels">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+              <line x1="9" y1="3" x2="9" y2="21" />
+              <line x1="15" y1="3" x2="15" y2="21" />
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- Left Sidebar: Scene Hierarchy & Material Palette -->
+      <aside id="outliner" class="sidebar sidebar-left">
+        <div class="panel-header-row">
+          <h3>Scene Hierarchy</h3>
+          <div class="mini-actions">
+            <select id="add-primitive-select" class="select select-xs" title="Add 3D Primitive">
+              <option value="">+ Add Mesh</option>
+              <option value="box">Cube</option>
+              <option value="sphere">Sphere</option>
+              <option value="cylinder">Cylinder</option>
+              <option value="plane">Plane</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="hierarchy-tree" class="hierarchy-tree">
+          <div class="empty-hint">No model loaded</div>
+        </div>
+
+        <div class="node-quick-bar">
+          <button id="btn-focus-node" class="btn btn-secondary btn-xs" title="Frame selected object (F)" disabled>
+            Focus
+          </button>
+          <button id="btn-dup-node" class="btn btn-secondary btn-xs" title="Duplicate selected node (Ctrl+D)" disabled>
+            Duplicate
+          </button>
+          <button id="btn-del-node" class="btn btn-danger-outline btn-xs" title="Delete selected node (Del)" disabled>
+            Delete
+          </button>
+        </div>
+
+        <!-- Scene Materials Palette -->
+        <div class="panel-header-row mt-8">
+          <h3>Scene Materials</h3>
+          <span id="mat-count-pill" class="pill">0</span>
+        </div>
+        <div id="material-palette" class="material-palette">
+          <div class="empty-hint">No materials</div>
+        </div>
+      </aside>
+
+      <!-- Right Sidebar: 4-Tab Studio Inspector -->
+      <aside id="inspector" class="sidebar sidebar-right">
+        <div class="inspector-tabs">
+          <button class="tab-btn active" data-tab="mesh">Mesh &amp; Region</button>
+          <button class="tab-btn" data-tab="material">Material</button>
+          <button class="tab-btn" data-tab="transform">Transform</button>
+          <button class="tab-btn" data-tab="scene">Scene</button>
+        </div>
+
+        <!-- TAB 1: MESH SMOOTH, GAP FILL, REGION SELECT & RECOLOR -->
+        <div id="tab-mesh" class="tab-pane active">
+          <div id="no-mesh-ops-state" class="empty-hint-box">
+            Select a 3D mesh in the viewport or hierarchy to smooth surfaces, fill open gaps, or select &amp; recolor regions.
+          </div>
+
+          <div id="mesh-ops-form" class="hidden">
+            <!-- 1. SELECT REGION & RECOLOR -->
+            <section class="panel-section">
+              <div class="section-title-row">
+                <h3>Region Select &amp; Color</h3>
+                <span id="region-count-badge" class="pill pill-accent">0 faces</span>
+              </div>
+
+              <!-- Quick Selection Mode Switcher -->
+              <div class="mode-strip">
+                <button class="btn btn-secondary btn-xs" data-tool="brush-select" title="Paint-select region on 3D surface (B)">
+                  Brush (B)
+                </button>
+                <button class="btn btn-secondary btn-xs" data-tool="lasso-select" title="Draw 2D freehand lasso to select region (L)">
+                  Lasso (L)
+                </button>
+                <button class="btn btn-secondary btn-xs" data-tool="wand-select" title="Click mesh to flood-select similar region (M)">
+                  Wand (M)
+                </button>
+                <button class="btn btn-secondary btn-xs" data-tool="paint-brush" title="Paint color directly with 3D brush (P)">
+                  Paint (P)
+                </button>
+              </div>
+
+              <!-- Brush & Wand Contextual Controls -->
+              <div class="sub-box">
+                <div class="slider-row">
+                  <label for="slider-brush-size">Brush Radius ([ / ]) <span id="val-brush-size">6%</span></label>
+                  <input id="slider-brush-size" type="range" min="0.005" max="0.35" step="0.005" value="0.06" />
+                </div>
+
+                <div class="toggle-grid">
+                  <label class="toggle compact-toggle" title="Erase from selection instead of adding (or hold Alt)">
+                    <input id="chk-brush-subtract" type="checkbox" />
+                    <span>Erase Mode (Alt)</span>
+                  </label>
+                  <label class="toggle compact-toggle" title="Lasso selects back-facing triangles too">
+                    <input id="chk-lasso-through" type="checkbox" checked />
+                    <span>Lasso Through</span>
+                  </label>
+                </div>
+
+                <!-- Magic Wand Criteria -->
+                <div class="wand-settings">
+                  <div class="control-row mb-0">
+                    <label class="inline-label" for="wand-mode-select">Wand</label>
+                    <select id="wand-mode-select" class="select select-sm">
+                      <option value="smart" selected>Color + Crease Angle</option>
+                      <option value="color">Color Similarity Only</option>
+                      <option value="angle">Crease Angle Only</option>
+                      <option value="island">Whole Connected Part</option>
+                    </select>
+                  </div>
+                  <div class="dual-sliders">
+                    <div class="slider-row mb-0">
+                      <label for="slider-wand-tol">Color Tol <span id="val-wand-tol">0.22</span></label>
+                      <input id="slider-wand-tol" type="range" min="0.02" max="0.65" step="0.01" value="0.22" />
+                    </div>
+                    <div class="slider-row mb-0">
+                      <label for="slider-wand-angle">Max Angle <span id="val-wand-angle">42°</span></label>
+                      <input id="slider-wand-angle" type="range" min="5" max="120" step="1" value="42" />
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Grow / Shrink / Invert / All / Clear -->
+              <div class="sel-mod-bar">
+                <button id="btn-sel-grow" class="btn btn-secondary btn-xs" title="Expand selection by 1 ring">+</button>
+                <button id="btn-sel-shrink" class="btn btn-secondary btn-xs" title="Shrink selection by 1 ring">−</button>
+                <button id="btn-sel-invert" class="btn btn-secondary btn-xs">Invert</button>
+                <button id="btn-sel-all" class="btn btn-secondary btn-xs">All</button>
+                <button id="btn-sel-clear" class="btn btn-secondary btn-xs">Clear</button>
+                <label class="inline-check ml-auto" title="Show/hide blue highlight overlay on selected faces">
+                  <input id="chk-show-reg-overlay" type="checkbox" checked />
+                  Mask
+                </label>
+              </div>
+
+              <!-- Color Picker + Blend Mode + Apply to Selected Region -->
+              <div class="recolor-box">
+                <div class="color-row mb-4">
+                  <label for="region-color-input">Region / Brush Color</label>
+                  <div class="color-control">
+                    <button id="btn-eyedropper" class="btn btn-secondary btn-xs" title="Pick color from mesh surface">
+                      💧 Pick
+                    </button>
+                    <input id="region-color-input" type="color" value="#ff6b6b" />
+                    <input id="region-color-hex" type="text" class="hex-input" value="#ff6b6b" maxlength="7" />
+                  </div>
+                </div>
+
+                <!-- Quick Color Swatches -->
+                <div class="quick-swatches">
+                  <button class="swatch-btn" data-hex="#ff6b6b" style="background:#ff6b6b" title="Coral Red"></button>
+                  <button class="swatch-btn" data-hex="#fbbf24" style="background:#fbbf24" title="Warm Gold"></button>
+                  <button class="swatch-btn" data-hex="#34d399" style="background:#34d399" title="Mint Green"></button>
+                  <button class="swatch-btn" data-hex="#38bdf8" style="background:#38bdf8" title="Sky Blue"></button>
+                  <button class="swatch-btn" data-hex="#a78bfa" style="background:#a78bfa" title="Violet"></button>
+                  <button class="swatch-btn" data-hex="#f472b6" style="background:#f472b6" title="Pink"></button>
+                  <button class="swatch-btn" data-hex="#f8fafc" style="background:#f8fafc" title="Pure White"></button>
+                  <button class="swatch-btn" data-hex="#8b5a2b" style="background:#8b5a2b" title="Saddle Brown"></button>
+                  <button class="swatch-btn" data-hex="#1e293b" style="background:#1e293b" title="Charcoal"></button>
+                </div>
+
+                <div class="control-row mt-6">
+                  <label class="inline-label" for="region-blend-mode">Mode</label>
+                  <select id="region-blend-mode" class="select select-sm">
+                    <option value="tint" selected>Tint (Keep Shading)</option>
+                    <option value="replace">Solid Flat Color</option>
+                    <option value="multiply">Multiply Tint</option>
+                  </select>
+                </div>
+
+                <div class="slider-row">
+                  <label for="slider-region-strength">Color Strength <span id="val-region-strength">100%</span></label>
+                  <input id="slider-region-strength" type="range" min="0.05" max="1" step="0.05" value="1" />
+                </div>
+
+                <label class="toggle compact-toggle mb-6" title="Split vertices along selection border for a crisp, bleed-free color edge">
+                  <input id="chk-sharp-border" type="checkbox" checked />
+                  <span>Crisp Region Border (No Bleed)</span>
+                </label>
+
+                <button id="btn-apply-region-color" class="btn btn-primary btn-full mt-0" disabled>
+                  Apply Color to Selected Region
+                </button>
+
+                <div class="region-ops-row">
+                  <button id="btn-split-region" class="btn btn-secondary btn-xs" title="Extract selected faces as a separate Mesh & Material" disabled>
+                    Split to Mesh
+                  </button>
+                  <button id="btn-smooth-region" class="btn btn-secondary btn-xs" title="Smooth only the selected region" disabled>
+                    Smooth Region
+                  </button>
+                  <button id="btn-delete-region" class="btn btn-danger-outline btn-xs" title="Delete selected faces" disabled>
+                    Delete Faces
+                  </button>
+                </div>
+              </div>
+            </section>
+
+            <!-- 2. SMOOTH THE OBJECT -->
+            <section class="panel-section">
+              <div class="section-title-row">
+                <h3>Smooth Object</h3>
+                <button class="btn btn-secondary btn-xs" data-tool="smooth-brush" title="Toggle interactive 3D Smooth Brush (V)">
+                  3D Brush (V)
+                </button>
+              </div>
+
+              <div class="control-row">
+                <label class="inline-label" for="smooth-method">Method</label>
+                <select id="smooth-method" class="select select-sm">
+                  <option value="taubin" selected>Taubin (Keep Volume)</option>
+                  <option value="laplacian">Laplacian (Strong Relax)</option>
+                </select>
+              </div>
+
+              <div class="dual-sliders">
+                <div class="slider-row mb-0">
+                  <label for="slider-smooth-iter">Iterations <span id="val-smooth-iter">5</span></label>
+                  <input id="slider-smooth-iter" type="range" min="1" max="25" step="1" value="5" />
+                </div>
+                <div class="slider-row mb-0">
+                  <label for="slider-smooth-str">Strength <span id="val-smooth-str">0.50</span></label>
+                  <input id="slider-smooth-str" type="range" min="0.1" max="0.85" step="0.05" value="0.50" />
+                </div>
+              </div>
+
+              <label class="toggle compact-toggle mt-6">
+                <input id="chk-smooth-borders" type="checkbox" checked />
+                <span>Lock open boundary edges</span>
+              </label>
+
+              <div class="action-grid mt-6">
+                <button id="btn-smooth-object" class="btn btn-primary btn-sm">
+                  Smooth Mesh
+                </button>
+                <button id="btn-recompute-normals" class="btn btn-secondary btn-sm" title="Recalculate smooth welded vertex normals">
+                  Smooth Normals
+                </button>
+              </div>
+            </section>
+
+            <!-- 3. FILL OUT THE GAP & MESH REPAIR -->
+            <section class="panel-section">
+              <div class="section-title-row">
+                <h3>Fill Gaps &amp; Repair</h3>
+                <span id="gap-status-pill" class="pill">Not scanned</span>
+              </div>
+
+              <div class="slider-row">
+                <label for="slider-max-hole">Max Hole Size (edges) <span id="val-max-hole">500</span></label>
+                <input id="slider-max-hole" type="range" min="10" max="2000" step="10" value="500" />
+              </div>
+
+              <label class="toggle compact-toggle mb-6" title="Subdivide & fair interior cap vertices so filled gaps curve smoothly">
+                <input id="chk-smooth-cap" type="checkbox" checked />
+                <span>Smooth &amp; blend filled patch</span>
+              </label>
+
+              <div class="action-grid">
+                <button id="btn-scan-gaps" class="btn btn-secondary btn-sm" title="Detect & highlight open holes/cracks on mesh">
+                  Scan Gaps
+                </button>
+                <button id="btn-fill-gaps" class="btn btn-success btn-sm" title="Triangulate & seal open boundary holes">
+                  Fill Gaps
+                </button>
+                <button id="btn-weld-verts" class="btn btn-secondary btn-sm" title="Merge split/duplicate seam vertices within 0.0001">
+                  Weld Seams
+                </button>
+                <button id="btn-clean-islands" class="btn btn-secondary btn-sm" title="Remove tiny disconnected floating debris">
+                  Clean Debris
+                </button>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <!-- TAB 2: PBR MATERIAL & TEXTURE EDITOR -->
+        <div id="tab-material" class="tab-pane">
+          <div id="no-material-state" class="empty-hint-box">
+            Select a mesh in the viewport, hierarchy, or material palette to edit its PBR properties &amp; textures.
+          </div>
+
+          <div id="material-editor-form" class="hidden">
+            <section class="panel-section">
+              <div class="section-title-row">
+                <h3>Material Slot</h3>
+                <span id="mat-shared-badge" class="pill">1 mesh</span>
+              </div>
+
+              <div id="mesh-slot-row" class="control-row hidden">
+                <label class="inline-label" for="mesh-mat-slot">Slot</label>
+                <select id="mesh-mat-slot" class="select"></select>
+              </div>
+
+              <div class="control-row">
+                <input id="mat-name-input" type="text" class="text-input" placeholder="Material name" />
+                <button id="btn-make-unique" class="btn btn-secondary btn-sm" title="Clone material so edits only affect the selected mesh">
+                  Clone
+                </button>
+              </div>
+
+              <div class="control-row mb-0">
+                <label class="inline-label" for="mat-preset-select">Preset</label>
+                <select id="mat-preset-select" class="select">
+                  <option value="">Apply PBR Preset...</option>
+                  <option value="matte">Matte Plastic</option>
+                  <option value="ceramic">Glossy Ceramic</option>
+                  <option value="gold">Polished Gold</option>
+                  <option value="chrome">Mirror Chrome</option>
+                  <option value="steel">Brushed Steel</option>
+                  <option value="copper">Warm Copper</option>
+                  <option value="rubber">Dark Rubber</option>
+                  <option value="neon">Neon Glow</option>
+                </select>
+              </div>
+            </section>
+
+            <section class="panel-section">
+              <h3>Surface PBR</h3>
+
+              <div class="color-row">
+                <label for="mat-color">Base Color</label>
+                <div class="color-control">
+                  <input id="mat-color" type="color" value="#ffffff" />
+                  <input id="mat-color-hex" type="text" class="hex-input" value="#ffffff" maxlength="7" />
+                </div>
+              </div>
+
+              <div class="slider-row">
+                <label for="mat-metalness">Metalness <span id="val-metalness">0.00</span></label>
+                <input id="mat-metalness" type="range" min="0" max="1" step="0.01" value="0" />
+              </div>
+
+              <div class="slider-row">
+                <label for="mat-roughness">Roughness <span id="val-roughness">0.50</span></label>
+                <input id="mat-roughness" type="range" min="0" max="1" step="0.01" value="0.5" />
+              </div>
+
+              <div class="color-row mt-6">
+                <label for="mat-emissive">Emissive</label>
+                <div class="color-control">
+                  <input id="mat-emissive" type="color" value="#000000" />
+                  <input id="mat-emissive-hex" type="text" class="hex-input" value="#000000" maxlength="7" />
+                </div>
+              </div>
+
+              <div class="slider-row">
+                <label for="mat-emissive-int">Emissive Strength <span id="val-emissive-int">1.00</span></label>
+                <input id="mat-emissive-int" type="range" min="0" max="5" step="0.05" value="1" />
+              </div>
+            </section>
+
+            <section class="panel-section">
+              <h3>Alpha &amp; Shading</h3>
+
+              <div class="slider-row">
+                <label for="mat-opacity">Opacity <span id="val-opacity">1.00</span></label>
+                <input id="mat-opacity" type="range" min="0" max="1" step="0.01" value="1" />
+              </div>
+
+              <div class="slider-row">
+                <label for="mat-alphatest">Alpha Cutout <span id="val-alphatest">0.00</span></label>
+                <input id="mat-alphatest" type="range" min="0" max="1" step="0.01" value="0" />
+              </div>
+
+              <div class="toggle-grid mt-6">
+                <label class="toggle">
+                  <input id="mat-transparent" type="checkbox" />
+                  <span>Transparent</span>
+                </label>
+                <label class="toggle">
+                  <input id="mat-doublesided" type="checkbox" />
+                  <span>Double-Sided</span>
+                </label>
+                <label class="toggle">
+                  <input id="mat-flatshading" type="checkbox" />
+                  <span>Flat Shading</span>
+                </label>
+                <label class="toggle">
+                  <input id="mat-vertexcolors" type="checkbox" />
+                  <span>Vertex Colors</span>
+                </label>
+              </div>
+            </section>
+
+            <section class="panel-section">
+              <div class="section-title-row">
+                <h3>Texture Maps</h3>
+                <span class="subtle-hint">Click slot to replace</span>
+              </div>
+
+              <div class="uv-bar">
+                <span class="inline-label">UV Repeat</span>
+                <input id="mat-uv-rx" type="number" class="num-input" step="0.25" min="0.05" value="1" title="Repeat U" />
+                <span>×</span>
+                <input id="mat-uv-ry" type="number" class="num-input" step="0.25" min="0.05" value="1" title="Repeat V" />
+              </div>
+
+              <div id="texture-slots-container" class="texture-slots"></div>
+            </section>
+          </div>
+        </div>
+
+        <!-- TAB 3: OBJECT TRANSFORM & ASSET STATS -->
+        <div id="tab-transform" class="tab-pane">
+          <section class="panel-section">
+            <div class="section-title-row">
+              <h3>Selected Node</h3>
+              <div class="mini-actions">
+                <button id="btn-space" class="btn btn-secondary btn-xs" title="Toggle World / Local Gizmo Space">World</button>
+                <button id="btn-snap" class="btn btn-secondary btn-xs" title="Toggle Transform Snap">Snap: Off</button>
+              </div>
+            </div>
+
+            <div id="no-node-state" class="empty-hint-box">
+              Click any mesh in the viewport or Scene Hierarchy to inspect or transform it.
+            </div>
+
+            <div id="node-transform-form" class="hidden">
+              <div class="field-group">
+                <label for="node-name-input">Node Name</label>
+                <input id="node-name-input" type="text" class="text-input" />
+              </div>
+
+              <div class="vec3-group">
+                <label>Position (X, Y, Z)</label>
+                <div class="vec3-inputs">
+                  <input id="pos-x" type="number" step="0.05" class="num-input" />
+                  <input id="pos-y" type="number" step="0.05" class="num-input" />
+                  <input id="pos-z" type="number" step="0.05" class="num-input" />
+                </div>
+              </div>
+
+              <div class="vec3-group">
+                <label>Rotation ° (X, Y, Z)</label>
+                <div class="vec3-inputs">
+                  <input id="rot-x" type="number" step="5" class="num-input" />
+                  <input id="rot-y" type="number" step="5" class="num-input" />
+                  <input id="rot-z" type="number" step="5" class="num-input" />
+                </div>
+              </div>
+
+              <div class="vec3-group">
+                <div class="label-between">
+                  <label>Scale (X, Y, Z)</label>
+                  <label class="inline-check">
+                    <input id="chk-uniform-scale" type="checkbox" checked />
+                    Uniform
+                  </label>
+                </div>
+                <div class="vec3-inputs">
+                  <input id="scl-x" type="number" step="0.05" class="num-input" />
+                  <input id="scl-y" type="number" step="0.05" class="num-input" />
+                  <input id="scl-z" type="number" step="0.05" class="num-input" />
+                </div>
+              </div>
+
+              <div class="action-grid mt-8">
+                <button id="btn-drop-floor" class="btn btn-secondary btn-sm" title="Place bottom of object on Y = 0">
+                  Drop to Floor
+                </button>
+                <button id="btn-center-xz" class="btn btn-secondary btn-sm" title="Center object horizontally on X=0, Z=0">
+                  Center X/Z
+                </button>
+                <button id="btn-normalize-size" class="btn btn-secondary btn-sm" title="Scale selected object to 1.0 unit max dimension">
+                  Normalize 1m
+                </button>
+                <button id="btn-reset-transform" class="btn btn-secondary btn-sm" title="Reset position, rotation, and scale">
+                  Reset TRS
+                </button>
+              </div>
+            </div>
+          </section>
+
+          <section class="panel-section">
+            <h3>Scene Totals</h3>
+            <div class="stats-grid">
+              <div class="stat-item">
+                <span class="stat-label">Meshes</span>
+                <span id="stat-meshes" class="stat-value">—</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">Vertices</span>
+                <span id="stat-vertices" class="stat-value">—</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">Triangles</span>
+                <span id="stat-triangles" class="stat-value">—</span>
+              </div>
+              <div class="stat-item">
+                <span class="stat-label">Materials</span>
+                <span id="stat-materials" class="stat-value">—</span>
+              </div>
+            </div>
+            <div class="stat-row">
+              <span class="stat-label">World Bounds (W × H × D)</span>
+              <span id="stat-dims" class="stat-value mono">—</span>
+            </div>
+          </section>
+        </div>
+
+        <!-- TAB 4: SCENE, LIGHTING, ANIMATION & CAMERA -->
+        <div id="tab-scene" class="tab-pane">
+          <section id="section-animations" class="panel-section hidden">
+            <h3>Animations</h3>
+            <div class="control-row">
+              <select id="anim-select" class="select"></select>
+              <button id="btn-anim-play" class="btn btn-secondary btn-sm">Pause</button>
+            </div>
+            <div class="slider-row">
+              <label for="anim-speed">Speed <span id="anim-speed-val">1.0x</span></label>
+              <input id="anim-speed" type="range" min="0" max="2.5" step="0.1" value="1" />
+            </div>
+          </section>
+
+          <section class="panel-section">
+            <h3>Viewport Display</h3>
+            <div class="toggle-grid">
+              <label class="toggle">
+                <input id="chk-wireframe" type="checkbox" />
+                <span>Wireframe</span>
+              </label>
+              <label class="toggle">
+                <input id="chk-outline" type="checkbox" checked />
+                <span>Selection Box</span>
+              </label>
+              <label class="toggle">
+                <input id="chk-grid" type="checkbox" checked />
+                <span>Grid Floor</span>
+              </label>
+              <label class="toggle">
+                <input id="chk-axes" type="checkbox" />
+                <span>World Axes</span>
+              </label>
+              <label class="toggle">
+                <input id="chk-bbox" type="checkbox" />
+                <span>Scene Bounds</span>
+              </label>
+              <label class="toggle">
+                <input id="chk-autorotate" type="checkbox" />
+                <span>Auto-Rotate</span>
+              </label>
+            </div>
+          </section>
+
+          <section class="panel-section">
+            <h3>Studio Lighting</h3>
+            <div class="control-row">
+              <label class="inline-label" for="bg-preset">Backdrop</label>
+              <select id="bg-preset" class="select">
+                <option value="studio" selected>Studio Dark</option>
+                <option value="neutral">Neutral Gray</option>
+                <option value="light">Light Studio</option>
+                <option value="midnight">Midnight</option>
+              </select>
+            </div>
+            <div class="slider-row">
+              <label for="slider-exposure">Exposure <span id="val-exposure">1.00</span></label>
+              <input id="slider-exposure" type="range" min="0.2" max="2.5" step="0.05" value="1.0" />
+            </div>
+            <div class="slider-row">
+              <label for="slider-env">IBL Intensity <span id="val-env">1.00</span></label>
+              <input id="slider-env" type="range" min="0" max="2.5" step="0.05" value="1.0" />
+            </div>
+            <div class="slider-row">
+              <label for="slider-light">Key Light <span id="val-light">1.50</span></label>
+              <input id="slider-light" type="range" min="0" max="4" step="0.1" value="1.5" />
+            </div>
+          </section>
+
+          <section class="panel-section">
+            <h3>Camera</h3>
+            <div class="cam-grid">
+              <button class="btn btn-secondary btn-sm" data-cam="front">Front</button>
+              <button class="btn btn-secondary btn-sm" data-cam="back">Back</button>
+              <button class="btn btn-secondary btn-sm" data-cam="left">Left</button>
+              <button class="btn btn-secondary btn-sm" data-cam="right">Right</button>
+              <button class="btn btn-secondary btn-sm" data-cam="top">Top</button>
+              <button class="btn btn-secondary btn-sm" data-cam="iso">Iso</button>
+            </div>
+            <button id="btn-reset-cam" class="btn btn-secondary btn-full">
+              Frame Scene (R) / Selected (F)
+            </button>
+          </section>
+
+          <section class="panel-section shortcuts-hint">
+            <span><strong>B/L/M</strong> Region Sel</span>
+            <span><strong>P/V</strong> Paint/Smooth</span>
+            <span><strong>[ / ]</strong> Brush Size</span>
+            <span><strong>Ctrl+Z/Y</strong> Undo</span>
+            <span><strong>Ctrl+S</strong> Save .glb</span>
+          </section>
+        </div>
+      </aside>
+
+      <!-- Welcome / Empty State -->
+      <div id="empty-state" class="empty-state">
+        <div class="empty-card">
+          <div class="empty-icon">
+            <svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+              <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z" />
+              <polyline points="3.27 6.96 12 12.01 20.73 6.96" />
+              <line x1="12" y1="22.08" x2="12" y2="12" />
+            </svg>
+          </div>
+          <h2>Open or Drop a .glb / 3D Asset to Edit</h2>
+          <p>
+            Smooth rough surfaces, scan &amp; fill open gaps, select regions (Brush, Lasso, Magic Wand) to recolor or split, edit PBR materials, and save as a new <strong>.glb</strong>.
+          </p>
+          <div class="format-tags">
+            <span>.glb</span>
+            <span>.gltf</span>
+            <span>.obj</span>
+            <span>.ply</span>
+            <span>.fbx</span>
+            <span>.stl</span>
+            <span>.dae</span>
+          </div>
+          <div class="empty-actions">
+            <button id="btn-empty-open" class="btn btn-primary">Open 3D File</button>
+            <button id="btn-empty-demo" class="btn btn-secondary">Load Editable Demo</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Drag & Drop Overlay -->
+      <div id="drop-overlay" class="drop-overlay hidden">
+        <div class="drop-overlay-box">
+          <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="17 8 12 3 7 8" />
+            <line x1="12" y1="3" x2="12" y2="15" />
+          </svg>
+          <p>Drop to open 3D asset in editor</p>
+        </div>
+      </div>
+
+      <!-- Loading / Exporting Overlay -->
+      <div id="loading-overlay" class="loading-overlay hidden">
+        <div class="spinner"></div>
+        <span id="loading-text">Loading...</span>
+      </div>
+
+      <!-- Status / Error Toast -->
+      <div id="toast" class="toast hidden" role="status"></div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
